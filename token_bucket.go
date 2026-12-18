@@ -1,6 +1,9 @@
 package main
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 /*
 
@@ -14,6 +17,7 @@ type TokenBucketRateLimitClientConfig struct {
 	refillRate          float64
 	maxTokenAllowed     float64
 	lastRefillTimestamp time.Time
+	lock                sync.Mutex
 }
 
 func NewTokenBucketRateLimitClientConfig(refillRate, maxTokenAllowed float64) *TokenBucketRateLimitClientConfig {
@@ -22,6 +26,7 @@ func NewTokenBucketRateLimitClientConfig(refillRate, maxTokenAllowed float64) *T
 		refillRate:          refillRate,
 		maxTokenAllowed:     maxTokenAllowed,
 		lastRefillTimestamp: time.Now(),
+		lock:                sync.Mutex{},
 	}
 }
 
@@ -54,8 +59,16 @@ func (tb *TokenBucketRateLimit) refillByClientId(clientId string, timeStamp time
 
 func (tb *TokenBucketRateLimit) IsRequestAllowed(clientId string, timeStamp time.Time) bool {
 
-	tb.refillByClientId(clientId, timeStamp)
 	clientConfig := tb.clientMap[clientId]
+
+	if clientConfig == nil {
+		return false
+	}
+
+	clientConfig.lock.Lock()
+	defer clientConfig.lock.Unlock()
+
+	tb.refillByClientId(clientId, timeStamp)
 
 	if clientConfig.tokenLeft >= 1 {
 		clientConfig.tokenLeft--
