@@ -2,6 +2,8 @@ package main
 
 /*
 	So fixed window algo is about a start timestamp
+	Since the window start is fixed to this time stamp, we reset when time is
+	up and no decrement is needed hence we do not maintain the actual requests
 */
 
 import (
